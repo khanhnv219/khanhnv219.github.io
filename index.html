@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="A public blog post about provider-backed operational memory, explicit evidence capture, and no hidden automation in troubleshooting sessions."
+    />
+    <title>No Hidden Magic: Provider-Backed Operational Memory in a Troubleshooting Session</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#content">Skip to content</a>
+    <div class="page-shell">
+      <header class="hero">
+        <div class="hero__eyebrow">Public blog</div>
+        <h1>No Hidden Magic: Provider-Backed Operational Memory in a Troubleshooting Session</h1>
+        <p class="hero__lede">
+          A static runbook explains what should happen. A live troubleshooting session captures what actually
+          happened, with grounded retrieval, explicit evidence, and no silent automation.
+        </p>
+        <div class="hero__meta">
+          <span>June 4, 2026</span>
+          <span>SRE, platform engineering, infrastructure engineering</span>
+          <span>GitHub Pages ready</span>
+        </div>
+      </header>
+
+      <main id="content" class="content-grid">
+        <aside class="toc-card">
+          <h2>On this page</h2>
+          <nav aria-label="Table of contents">
+            <a href="#incident">The incident</a>
+            <a href="#truthfulness">Provider-backed truthfulness</a>
+            <a href="#session">Starting the session</a>
+            <a href="#copilot">Grounded Copilot</a>
+            <a href="#evidence">Capturing evidence</a>
+            <a href="#branch">Explicit branch decisions</a>
+            <a href="#suppression">Moving to suppression</a>
+            <a href="#timeline">The timeline</a>
+            <a href="#resolution">Resolution</a>
+            <a href="#why">Why this matters</a>
+          </nav>
+        </aside>
+
+        <article class="article-card">
+          <section class="intro-copy">
+            <p>
+              Most incident tools are good at recording what happened after the fact. Most runbooks are good at
+              describing what someone should do in theory. The hard part lives between those two states: the moment
+              an engineer is inside a live production issue, deciding what is safe to check, what evidence matters,
+              and whether the next action is justified.
+            </p>
+            <p>
+              TroubleShootPlaybook is built around that middle state.
+            </p>
+            <p>
+              The product idea is simple: operational knowledge should become an executable troubleshooting session,
+              not another static document. A responder should be able to open a playbook, follow the current step,
+              capture evidence, make explicit branch decisions, and reuse historical operational memory without the
+              system pretending to know more than it does.
+            </p>
+          </section>
+
+          <section class="figure-block">
+            <figure>
+              <img src="./assets/02-dashboard.png" alt="Application dashboard" />
+              <figcaption>Dashboard view after sign-in.</figcaption>
+            </figure>
+          </section>
+
+          <section id="incident">
+            <h2>The Incident</h2>
+            <p>
+              The scenario starts with a production host reporting a failed <code>fwupd-refresh</code> systemd unit.
+              On its own, that alert is ambiguous. It could be a transient metadata refresh failure, a DNS or proxy
+              issue, or an expected consequence of a restricted environment where outbound firmware metadata checks
+              are intentionally blocked.
+            </p>
+            <p>
+              The dangerous version of this workflow would be a tool that immediately suggests disabling something
+              because it found a similar-looking historical incident.
+            </p>
+            <p>TroubleShootPlaybook does not do that.</p>
+            <p>
+              Instead, the operator starts from a published playbook: <strong>Restricted fwupd Refresh Suppression</strong>.
+            </p>
+          </section>
+
+          <section class="figure-block figure-grid">
+            <figure>
+              <img src="./assets/03-playbooks-fwupd.png" alt="Playbook list with the fwupd playbook visible" />
+              <figcaption>Playbook list with the fwupd workflow.</figcaption>
+            </figure>
+            <figure>
+              <img src="./assets/04-playbook-detail.png" alt="Playbook detail with safety warnings" />
+              <figcaption>Playbook detail and safety warnings.</figcaption>
+            </figure>
+          </section>
+
+          <section id="truthfulness">
+            <h2>Provider-Backed Truthfulness</h2>
+            <p>
+              Before using operational memory in the session, the knowledge source state is explicit.
+            </p>
+            <p>
+              Local seed data can create source records and local documents, but that does not mean provider-backed
+              retrieval is working. The provider query has to succeed against the configured Google AI Application /
+              Vertex AI Search serving config before the UI labels it as provider-confirmed.
+            </p>
+          </section>
+
+          <section class="figure-block">
+            <figure>
+              <img
+                src="./assets/06-provider-backed-truthfulness.png"
+                alt="Knowledge source showing provider-confirmed provenance"
+              />
+              <figcaption>Knowledge source confirmed by provider-backed retrieval.</figcaption>
+            </figure>
+          </section>
+
+          <section id="session">
+            <h2>Starting the Session</h2>
+            <p>
+              The responder starts an execution session with the incident title:
+            </p>
+            <pre><code>fwupd-refresh failed on production host</code></pre>
+            <p>
+              The session opens on Step 1:
+            </p>
+            <pre><code>systemctl status fwupd-refresh --no-pager</code></pre>
+            <p>
+              The instruction is not "disable it." The instruction is to confirm that the alert is isolated to
+              <code>fwupd-refresh</code> and that no core production dependency is degraded.
+            </p>
+          </section>
+
+          <section class="figure-block">
+            <figure>
+              <img src="./assets/07-execution-step1.png" alt="Execution session at step 1" />
+              <figcaption>Step 1 of the execution session.</figcaption>
+            </figure>
+          </section>
+
+          <section id="copilot">
+            <h2>Grounded Copilot, Compact by Default</h2>
+            <p>
+              The right rail shows Grounded Copilot with a <code>provider-confirmed</code> label. The default view is
+              intentionally compact: an assessment, recommended checks, and a safety note.
+            </p>
+            <p>
+              The full retrieved evidence is still available, but it is collapsed by default. This keeps the session
+              readable while preserving auditability.
+            </p>
+          </section>
+
+          <section class="figure-block figure-grid">
+            <figure>
+              <img src="./assets/08-grounded-copilot-compact.png" alt="Grounded Copilot compact view" />
+              <figcaption>Grounded Copilot compact by default.</figcaption>
+            </figure>
+            <figure>
+              <img
+                src="./assets/09-grounded-evidence-expanded.png"
+                alt="Grounded evidence expanded in the right rail"
+              />
+              <figcaption>Grounded evidence expanded on demand.</figcaption>
+            </figure>
+          </section>
+
+          <section class="figure-block">
+            <figure>
+              <img src="./assets/10-similar-incidents.png" alt="Similar incidents panel with fwupd incident" />
+              <figcaption>Similar incidents presented as context, not as automation.</figcaption>
+            </figure>
+          </section>
+
+          <section id="evidence">
+            <h2>Capturing Evidence</h2>
+            <p>
+              The operator records the observation directly in the session timeline:
+            </p>
+            <pre><code>systemctl status confirms fwupd-refresh is the only failed unit.
+No dependent production service is degraded.</code></pre>
+            <p>
+              The evidence is attached to the session, not lost in a chat thread or screenshot folder. It becomes part
+              of the execution record that later branch decisions can refer back to.
+            </p>
+          </section>
+
+          <section class="figure-block">
+            <figure>
+              <img src="./assets/11-add-evidence.png" alt="Evidence capture form" />
+              <figcaption>Evidence captured directly in the session.</figcaption>
+            </figure>
+          </section>
+
+          <section id="branch">
+            <h2>Explicit Branch Decisions</h2>
+            <p>
+              After evidence is captured, the operator selects the branch:
+            </p>
+            <pre><code>Continue evidence capture</code></pre>
+            <p>
+              The branch does not auto-complete the step. It records the decision and target path, but progression
+              remains explicit.
+            </p>
+            <p>
+              This is one of the important "no hidden magic" rules in the product. Branch selection is not implicit
+              execution. A responder should be able to tell exactly when a decision was recorded, why it was recorded,
+              and whether the current step was actually completed.
+            </p>
+          </section>
+
+          <section class="figure-block">
+            <figure>
+              <img src="./assets/12-branch-selection.png" alt="Explicit branch selection in the session" />
+              <figcaption>Branch selection is explicit and operator-owned.</figcaption>
+            </figure>
+          </section>
+
+          <section id="suppression">
+            <h2>Moving to Suppression</h2>
+            <p>
+              Only after Step 1 is explicitly completed does the session move to Step 2.
+            </p>
+            <p>The suppression commands are visible:</p>
+            <pre><code>sudo systemctl reset-failed fwupd-refresh
+sudo systemctl stop fwupd-refresh
+sudo systemctl disable fwupd-refresh
+sudo systemctl mask fwupd-refresh</code></pre>
+            <p>
+              The warning remains visible at the point of action: this path is valid only when outbound firmware
+              update checks are intentionally blocked and <code>fwupd-refresh</code> is not required for production
+              service health.
+            </p>
+          </section>
+
+          <section class="figure-block">
+            <figure>
+              <img src="./assets/13-step2-suppression.png" alt="Step 2 suppression path" />
+              <figcaption>Suppression commands with the environment boundary still visible.</figcaption>
+            </figure>
+          </section>
+
+          <section id="timeline">
+            <h2>The Timeline Becomes the Operational Record</h2>
+            <p>The session timeline now contains the relevant sequence:</p>
+            <ul>
+              <li>session started</li>
+              <li>command copied</li>
+              <li>evidence captured</li>
+              <li>branch selected</li>
+              <li>Step 1 completed</li>
+            </ul>
+            <p>
+              This is the operational value of a stateful troubleshooting session. The product is not just showing a
+              runbook; it is preserving the execution path that turned a static procedure into a concrete incident
+              record.
+            </p>
+          </section>
+
+          <section class="figure-block">
+            <figure>
+              <img src="./assets/14-evidence-timeline.png" alt="Evidence timeline with recorded events" />
+              <figcaption>Timeline preserving the operational record.</figcaption>
+            </figure>
+          </section>
+
+          <section id="resolution">
+            <h2>Resolution</h2>
+            <p>
+              The session ends in a resolved state, with the provider-backed context still visible and the timeline
+              preserved.
+            </p>
+            <p>
+              The important point is not that the demo resolves a <code>fwupd-refresh</code> alert. The important point
+              is how it resolves it.
+            </p>
+          </section>
+
+          <section class="figure-block">
+            <figure>
+              <img src="./assets/16-resolved.png" alt="Resolved session" />
+              <figcaption>Resolved session with preserved context.</figcaption>
+            </figure>
+          </section>
+
+          <section id="why">
+            <h2>Why This Matters</h2>
+            <p>
+              Static runbooks decay because they do not capture what happened during real execution. Chat threads are
+              fast but hard to reuse. Incident systems record outcomes, but often miss the step-by-step operational
+              reasoning that led there.
+            </p>
+            <p>TroubleShootPlaybook is an attempt to make that reasoning reusable.</p>
+            <p>
+              The goal is not autonomous remediation. The goal is a calmer operational workspace where engineers can
+              execute known procedures, reuse grounded memory, and leave behind a trace that improves the next
+              response.
+            </p>
+            <p>
+              Provider-backed retrieval helps, but only if the product is honest about what it knows. That is why the
+              demo treats provenance labels, refusal states, and explicit operator actions as first-class UX elements
+              rather than implementation details.
+            </p>
+            <p class="closing">
+              No hidden routes. No fake provider success. No silent auto-completion.
+            </p>
+            <p>
+              Just a troubleshooting session that makes operational knowledge executable while keeping the human
+              responder in control.
+            </p>
+          </section>
+        </article>
+      </main>
+    </div>
+  </body>
+</html>
